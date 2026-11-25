@@ -12,9 +12,14 @@ namespace OrderManagementSystem.Controllers
     {
         private readonly ApplicationDbContext _context;
 
-        public CustomersController(ApplicationDbContext context)
+        private readonly ILogger<CustomersController> _logger;
+
+        public CustomersController(
+            ApplicationDbContext context,
+            ILogger<CustomersController> logger)
         {
             _context = context;
+            _logger = logger;
         }
         public async Task<IActionResult> Index()
         {
@@ -33,29 +38,60 @@ namespace OrderManagementSystem.Controllers
             return View();
         }
 
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
             [Bind("FirstName,LastName,Email,Phone")] Customer customer)
         {
+            customer.FirstName = customer.FirstName?.Trim() ?? string.Empty;
+            customer.LastName = customer.LastName?.Trim() ?? string.Empty;
+            customer.Email = customer.Email?.Trim() ?? string.Empty;
+
+            customer.Phone = string.IsNullOrWhiteSpace(customer.Phone)
+                ? null
+                : customer.Phone.Trim();
+
+            if (string.IsNullOrWhiteSpace(customer.FirstName))
+            {
+                ModelState.AddModelError(
+                    nameof(customer.FirstName),
+                    "First name cannot be empty or spaces.");
+            }
+
+            if (string.IsNullOrWhiteSpace(customer.LastName))
+            {
+                ModelState.AddModelError(
+                    nameof(customer.LastName),
+                    "Last name cannot be empty or spaces.");
+            }
+
             if (!ModelState.IsValid)
             {
                 return View(customer);
             }
 
-            customer.FirstName = customer.FirstName.Trim();
-            customer.LastName = customer.LastName.Trim();
-            customer.Email = customer.Email.Trim();
-            customer.Phone = string.IsNullOrWhiteSpace(customer.Phone)
-                ? null
-                : customer.Phone.Trim();
+            try
+            {
+                _context.Customers.Add(customer);
+                await _context.SaveChangesAsync();
 
-            _context.Customers.Add(customer);
-            await _context.SaveChangesAsync();
+                TempData["SuccessMessage"] =
+                    "Customer added successfully.";
 
-            TempData["SuccessMessage"] = "Customer added successfully.";
+                return RedirectToAction(nameof(Index));
+            }
+            catch (DbUpdateException ex)
+            {
+                _logger.LogError(ex, "Failed to save customer.");
 
-            return RedirectToAction(nameof(Index));
+                ModelState.AddModelError(
+                    string.Empty,
+                    "Unable to save customer. Please try again.");
+
+                return View(customer);
+            }
         }
     }
 }
+
