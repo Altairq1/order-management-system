@@ -60,11 +60,12 @@
                                 </span>
                             }
                         </td>
-
                         <td>
-                            <span class="text-muted">
-                                Coming soon
-                            </span>
+                            <a asp-action="Edit"
+                               asp-route-id="@product.Id"
+                               class="btn btn-sm btn-outline-primary">
+                                Edit
+                            </a>
                         </td>
                     </tr>
                 }
