@@ -36,10 +36,11 @@
                 </div>
             </div>
 
+
             <!-- Products -->
             <div class="col-md-4">
                 <div class="card h-100 shadow-sm">
-                    <div class="card-body">
+                    <div class="card-body d-flex flex-column">
 
                         <h5 class="card-title">Products</h5>
 
@@ -47,13 +48,16 @@
                             Manage products, prices, and stock levels.
                         </p>
 
-                        <span class="badge bg-secondary">
-                            Coming soon
-                        </span>
+                        <a asp-controller="Products"
+                           asp-action="Index"
+                           class="btn btn-primary mt-auto">
+                            Manage Products
+                        </a>
 
                     </div>
                 </div>
             </div>
+
 
             <!-- Orders -->
             <div class="col-md-4">

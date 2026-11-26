@@ -12,7 +12,11 @@ namespace OrderManagementSystem.Models
         [StringLength(120)]
         public string Name { get; set; } = string.Empty;
 
-        [Range(typeof(decimal), "0.01", "999999999.99",
+        [Range(
+            typeof(decimal), 
+            "0.01", 
+            "999999999.99",
+            ParseLimitsInInvariantCulture = true,
             ErrorMessage = "Price must be greater than zero.")]
         [Precision(18, 2)]
         public decimal Price { get; set; }

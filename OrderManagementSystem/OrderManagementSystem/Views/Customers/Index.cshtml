@@ -1,110 +1,86 @@
-﻿@model IEnumerable<OrderManagementSystem.Models.Customer>
-
+﻿
 @{
-    ViewData["Title"] = "Customers";
+    ViewData["Title"] = "Dashboard";
 }
 
 <div class="container mt-4">
 
-    <h2>Customers</h2>
-    <p class="text-muted">
-        View and manage registered customers.
+    <h1>Dashboard</h1>
+
+    <p class="text-muted mb-4">
+        Manage customers, products, and orders in one place.
     </p>
 
-    <a asp-action="Create" class="btn btn-primary mb-3">
-        + Add Customer
-    </a>
-
-    @if (TempData["SuccessMessage"] is string message)
+    @if (User.Identity?.IsAuthenticated == true)
     {
-        <div class="alert alert-success" role="alert">
-            @message
-        </div>
-    }
+        <div class="row g-4">
 
-    @if (TempData["ErrorMessage"] is string errorMessage)
-    {
-        <div class="alert alert-danger" role="alert">
-            @errorMessage
-        </div>
-    }
+            <!-- Customers -->
+            <div class="col-md-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body d-flex flex-column">
 
-    
-    <form asp-action="Index" method="get"
-          class="d-flex gap-2 mb-3">
+                        <h5 class="card-title">Customers</h5>
 
-        <input type="text"
-               name="searchString"
-               value="@(ViewData["CurrentFilter"])"
-               class="form-control"
-               style="max-width: 350px;"
-               placeholder="Search by name or email..."
-               aria-label="Search customers" />
+                        <p class="card-text text-muted">
+                            View, add, and edit customer information.
+                        </p>
 
-        <button type="submit" class="btn btn-primary">
-            Search
-        </button>
-
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            Clear
-        </a>
-
-    </form>
-
-
-    <table class="table table-striped table-hover">
-        <thead>
-            <tr>
-                <th>First Name</th>
-                <th>Last Name</th>
-                <th>Email</th>
-                <th>Phone</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var customer in Model)
-            {
-                <tr>
-                    <td>@customer.FirstName</td>
-                    <td>@customer.LastName</td>
-                    <td>@customer.Email</td>
-                    <td>@(customer.Phone ?? "-")</td>
-                    <td>
-                        <a asp-action="Edit"
-                           asp-route-id="@customer.Id"
-                           class="btn btn-sm btn-outline-primary me-2">
-                            Edit
+                        <a asp-controller="Customers"
+                           asp-action="Index"
+                           class="btn btn-primary mt-auto">
+                            Manage Customers
                         </a>
 
-                        <a asp-action="Delete"
-                           asp-route-id="@customer.Id"
-                           class="btn btn-sm btn-outline-danger">
-                            Delete
+                    </div>
+                </div>
+            </div>
+
+            <!-- Products -->
+            <div class="col-md-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body d-flex flex-column">
+
+                        <h5 class="card-title">Products</h5>
+
+                        <p class="card-text text-muted">
+                            Manage products, prices, and stock levels.
+                        </p>
+
+                        <a asp-controller="Products"
+                           asp-action="Index"
+                           class="btn btn-primary mt-auto">
+                            Manage Products
                         </a>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
 
+                    </div>
+                </div>
+            </div>
 
-    @if (!Model.Any())
-    {
-        if (!string.IsNullOrWhiteSpace(
-            ViewData["CurrentFilter"] as string))
-        {
-            <p class="text-muted text-center">
-                No customers match your search.
-            </p>
-        }
-        else
-        {
-            <p class="text-muted text-center">
-                No customers found.
-            </p>
-        }
+            <!-- Orders -->
+            <div class="col-md-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body d-flex flex-column">
+
+                        <h5 class="card-title">Orders</h5>
+
+                        <p class="card-text text-muted">
+                            Create and track customer orders.
+                        </p>
+
+                        <span class="badge bg-secondary">
+                            Coming soon
+                        </span>
+
+                    </div>
+                </div>
+            </div>
+
+        </div>
     }
-
+    else
+    {
+        <p>Please log in to manage the system.</p>
+    }
 
 </div>
