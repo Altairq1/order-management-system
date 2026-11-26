@@ -20,15 +20,29 @@ namespace OrderManagementSystem.Controllers
             _logger = logger;
         }
 
-        public async Task<IActionResult> Index()
+
+        public async Task<IActionResult> Index(string? searchString)
         {
-            var products = await _context.Products
-                .AsNoTracking()
+            var searchTerm = searchString?.Trim();
+
+            ViewData["CurrentFilter"] = searchTerm;
+
+            var productsQuery = _context.Products.AsNoTracking();
+
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                productsQuery = productsQuery.Where(p =>
+                    p.Name.Contains(searchTerm) ||
+                    p.Category.Contains(searchTerm));
+            }
+
+            var products = await productsQuery
                 .OrderBy(p => p.Name)
                 .ToListAsync();
 
             return View(products);
         }
+
 
         [HttpGet]
         public IActionResult Create()
@@ -175,6 +189,64 @@ namespace OrderManagementSystem.Controllers
                 return View(product);
             }
         }
+        [HttpGet]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var product = await _context.Products
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == id);
 
+            if (product == null)
+            {
+                return NotFound();
+            }
+
+            return View(product);
+        }
+
+        [HttpPost]
+        [ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var product = await _context.Products.FindAsync(id);
+
+            if (product == null)
+            {
+                return NotFound();
+            }
+
+            bool hasOrders = await _context.OrderItems
+                .AnyAsync(item => item.ProductId == id);
+
+            if (hasOrders)
+            {
+                TempData["ErrorMessage"] =
+                    "This product cannot be deleted because it is used in existing orders.";
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            try
+            {
+                _context.Products.Remove(product);
+                await _context.SaveChangesAsync();
+
+                TempData["SuccessMessage"] =
+                    "Product deleted successfully.";
+            }
+            catch (DbUpdateException ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Failed to delete product with ID {ProductId}.",
+                    id);
+
+                TempData["ErrorMessage"] =
+                    "Unable to delete product. It may be linked to an order or a database error occurred.";
+            }
+
+            return RedirectToAction(nameof(Index));
+        }
     }
 }
