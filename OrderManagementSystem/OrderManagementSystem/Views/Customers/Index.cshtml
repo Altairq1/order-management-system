@@ -29,6 +29,29 @@
         </div>
     }
 
+    
+    <form asp-action="Index" method="get"
+          class="d-flex gap-2 mb-3">
+
+        <input type="text"
+               name="searchString"
+               value="@(ViewData["CurrentFilter"])"
+               class="form-control"
+               style="max-width: 350px;"
+               placeholder="Search by name or email..."
+               aria-label="Search customers" />
+
+        <button type="submit" class="btn btn-primary">
+            Search
+        </button>
+
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            Clear
+        </a>
+
+    </form>
+
+
     <table class="table table-striped table-hover">
         <thead>
             <tr>
@@ -65,11 +88,23 @@
         </tbody>
     </table>
 
+
     @if (!Model.Any())
     {
-        <p class="text-muted text-center">
-            No customers found.
-        </p>
+        if (!string.IsNullOrWhiteSpace(
+            ViewData["CurrentFilter"] as string))
+        {
+            <p class="text-muted text-center">
+                No customers match your search.
+            </p>
+        }
+        else
+        {
+            <p class="text-muted text-center">
+                No customers found.
+            </p>
+        }
     }
+
 
 </div>

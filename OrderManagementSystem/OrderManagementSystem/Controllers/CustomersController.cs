@@ -21,16 +21,31 @@ namespace OrderManagementSystem.Controllers
             _context = context;
             _logger = logger;
         }
-        public async Task<IActionResult> Index()
+
+        public async Task<IActionResult> Index(string? searchString)
         {
-            var customers = await _context.Customers
-                .AsNoTracking()
+            var searchTerm = searchString?.Trim();
+
+            ViewData["CurrentFilter"] = searchTerm;
+
+            var customersQuery = _context.Customers.AsNoTracking();
+
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                customersQuery = customersQuery.Where(c =>
+                    c.FirstName.Contains(searchTerm) ||
+                    c.LastName.Contains(searchTerm) ||
+                    c.Email.Contains(searchTerm));
+            }
+
+            var customers = await customersQuery
                 .OrderBy(c => c.LastName)
                 .ThenBy(c => c.FirstName)
                 .ToListAsync();
 
             return View(customers);
         }
+
 
         [HttpGet]
         public IActionResult Create()
