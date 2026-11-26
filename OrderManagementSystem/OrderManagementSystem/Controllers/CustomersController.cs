@@ -176,6 +176,64 @@ namespace OrderManagementSystem.Controllers
                 return View(customer);
             }
         }
+
+        [HttpGet]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var customer = await _context.Customers
+                .AsNoTracking()
+                .FirstOrDefaultAsync(c => c.Id == id);
+
+            if (customer == null)
+            {
+                return NotFound();
+            }
+
+            return View(customer);
+        }
+
+        [HttpPost]
+        [ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var customer = await _context.Customers.FindAsync(id);
+
+            if (customer == null)
+            {
+                return NotFound();
+            }
+
+            try
+            {
+                bool hasOrders = await _context.Orders
+                    .AnyAsync(o => o.CustomerId == id);
+
+                if (hasOrders)
+                {
+                    TempData["ErrorMessage"] =
+                        "This customer cannot be deleted because they have existing orders.";
+
+                    return RedirectToAction(nameof(Index));
+                }
+
+                _context.Customers.Remove(customer);
+                await _context.SaveChangesAsync();
+
+                TempData["SuccessMessage"] =
+                    "Customer deleted successfully.";
+            }
+            catch (DbUpdateException ex)
+            {
+                _logger.LogError(ex, "Failed to delete customer.");
+
+                TempData["ErrorMessage"] =
+                    "Unable to delete customer. They may be linked to existing records, or a database error occurred.";
+            }
+
+            return RedirectToAction(nameof(Index));
+        }
+
     }
 }
 
