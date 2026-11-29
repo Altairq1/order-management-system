@@ -1,0 +1,111 @@
+﻿
+@model OrderManagementSystem.ViewModels.CreateOrderViewModel
+
+@{
+    ViewData["Title"] = "Create Order";
+}
+
+<div class="container mt-4">
+
+    <h2>Create Order</h2>
+
+    <p class="text-muted">
+        Select a customer and up to three products.
+    </p>
+
+    <form asp-action="Create" method="post">
+
+        <div asp-validation-summary="ModelOnly"
+             class="text-danger mb-3"></div>
+
+        <div class="mb-4">
+            <label asp-for="CustomerId" class="form-label">
+                Customer
+            </label>
+
+            <select asp-for="CustomerId"
+                    asp-items="Model.CustomerOptions"
+                    class="form-select">
+
+                <option value="0">
+                    -- Select Customer --
+                </option>
+
+            </select>
+
+            <span asp-validation-for="CustomerId"
+                  class="text-danger"></span>
+        </div>
+
+        <h4>Products</h4>
+
+        <p class="text-muted">
+            Leave unused product positions empty.
+        </p>
+
+        @for (int i = 0; i < Model.Items.Count; i++)
+        {
+            <div class="row mb-3">
+
+                <div class="col-md-8">
+                    <label class="form-label">
+                        Product @(i + 1)
+                    </label>
+
+                    <select asp-for="Items[i].ProductId"
+                            asp-items="Model.ProductOptions"
+                            class="form-select">
+
+                        <option value="">
+                            -- Select Product --
+                        </option>
+
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label asp-for="Items[i].Quantity"
+                           class="form-label">
+                        Quantity
+                    </label>
+
+                    <input asp-for="Items[i].Quantity"
+                           type="number"
+                           step="1"
+                           class="form-control" />
+
+                    <span asp-validation-for="Items[i].Quantity"
+                          class="text-danger"></span>
+                </div>
+
+            </div>
+        }
+
+        @if (!Model.CustomerOptions.Any() ||
+             !Model.ProductOptions.Any())
+        {
+            <div class="alert alert-warning">
+                Add at least one customer and one
+                available product before creating an order.
+            </div>
+        }
+
+        <button type="submit"
+                class="btn btn-primary"
+                disabled="@(Model.CustomerOptions.Count == 0 ||
+                           Model.ProductOptions.Count == 0)">
+            Save Order
+        </button>
+
+        <a asp-action="Index"
+           class="btn btn-secondary">
+            Cancel
+        </a>
+
+    </form>
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

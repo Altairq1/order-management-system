@@ -15,7 +15,6 @@
     {
         <div class="row g-4">
 
-            <!-- Customers -->
             <div class="col-md-4">
                 <div class="card h-100 shadow-sm">
                     <div class="card-body d-flex flex-column">
@@ -37,7 +36,6 @@
             </div>
 
 
-            <!-- Products -->
             <div class="col-md-4">
                 <div class="card h-100 shadow-sm">
                     <div class="card-body d-flex flex-column">
@@ -59,10 +57,9 @@
             </div>
 
 
-            <!-- Orders -->
             <div class="col-md-4">
                 <div class="card h-100 shadow-sm">
-                    <div class="card-body">
+                    <div class="card-body d-flex flex-column">
 
                         <h5 class="card-title">Orders</h5>
 
@@ -70,13 +67,16 @@
                             Create and track customer orders.
                         </p>
 
-                        <span class="badge bg-secondary">
-                            Coming soon
-                        </span>
+                        <a asp-controller="Orders"
+                           asp-action="Index"
+                           class="btn btn-primary mt-auto">
+                            Manage Orders
+                        </a>
 
                     </div>
                 </div>
             </div>
+
 
         </div>
     }
