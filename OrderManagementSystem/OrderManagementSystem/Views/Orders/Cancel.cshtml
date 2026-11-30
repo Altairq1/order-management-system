@@ -1,0 +1,56 @@
+﻿@model OrderManagementSystem.Models.Order
+
+@{
+    ViewData["Title"] = "Cancel Order";
+}
+
+<div class="container mt-4">
+
+    <h2>Cancel Order</h2>
+
+    <div class="alert alert-warning">
+        Are you sure you want to cancel this order?
+    </div>
+
+    <dl class="row">
+        <dt class="col-sm-3">Order ID</dt>
+        <dd class="col-sm-9">#@Model.Id</dd>
+
+        <dt class="col-sm-3">Customer</dt>
+        <dd class="col-sm-9">
+            @Model.Customer.FirstName
+            @Model.Customer.LastName
+        </dd>
+
+        <dt class="col-sm-3">Status</dt>
+        <dd class="col-sm-9">@Model.Status</dd>
+
+        <dt class="col-sm-3">Total</dt>
+        <dd class="col-sm-9">
+            @Model.TotalAmount.ToString("0.00") €
+        </dd>
+    </dl>
+
+    <p class="text-muted">
+        Canceling this order will restore its reserved
+        products to inventory.
+    </p>
+
+    <form asp-action="ChangeStatus"
+          asp-route-id="@Model.Id"
+          method="post">
+
+        <input type="hidden"
+               name="newStatus"
+               value="Canceled" />
+
+        <button type="submit" class="btn btn-danger">
+            Confirm Cancellation
+        </button>
+
+        <a asp-action="Index" class="btn btn-secondary">
+            Keep Order
+        </a>
+    </form>
+
+</div>

@@ -1,4 +1,5 @@
-﻿@model IEnumerable<OrderManagementSystem.Models.Order>
+﻿@using OrderManagementSystem.Models
+@model IEnumerable<Order>
 
 @{
     ViewData["Title"] = "Orders";
@@ -12,15 +13,21 @@
         View and manage customer orders.
     </p>
 
-    <a asp-action="Create"
-       class="btn btn-primary mb-3">
+    <a asp-action="Create" class="btn btn-primary mb-3">
         + Create Order
     </a>
 
     @if (TempData["SuccessMessage"] is string message)
     {
-        <div class="alert alert-success" role="alert">
+        <div class="alert alert-success">
             @message
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger">
+            @errorMessage
         </div>
     }
 
@@ -33,7 +40,9 @@
                     <th>Customer</th>
                     <th>Order Created (UTC)</th>
                     <th>Status</th>
+                    <th>Products</th>
                     <th>Total</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
 
@@ -52,15 +61,98 @@
                             @order.CreatedAt.ToString("yyyy-MM-dd HH:mm")
                         </td>
 
-                        <td>@order.Status</td>
+                        <td>
+                            @switch (order.Status)
+                            {
+                                case OrderStatus.New:
+                                    <span class="badge bg-primary">New</span>
+                                    break;
+
+                                case OrderStatus.InProgress:
+                                    <span class="badge bg-warning text-dark">
+                                        In Progress
+                                    </span>
+                                    break;
+
+                                case OrderStatus.Completed:
+                                    <span class="badge bg-success">Completed</span>
+                                    break;
+
+                                case OrderStatus.Canceled:
+                                    <span class="badge bg-secondary">Canceled</span>
+                                    break;
+                            }
+
+                            <td>
+                                @foreach (var item in order.OrderItems)
+                                {
+                                    <div class="mb-1">
+                                        <strong>@item.Product.Name</strong>
+                                        × @item.Quantity
+
+                                        <span class="text-muted">
+                                            (@item.UnitPrice.ToString("0.00") € / unit)
+                                        </span>
+                                    </div>
+                                }
+                            </td>
+
+                        </td>
 
                         <td>
                             @order.TotalAmount.ToString("0.00") €
                         </td>
+
+                        <td>
+                            @if (order.Status == OrderStatus.New)
+                            {
+                                <form asp-action="ChangeStatus"
+                                      asp-route-id="@order.Id"
+                                      method="post"
+                                      class="d-inline">
+
+                                    <input type="hidden"
+                                           name="newStatus"
+                                           value="InProgress" />
+
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-primary">
+                                        Start
+                                    </button>
+                                </form>
+                            }
+
+                            @if (order.Status == OrderStatus.InProgress)
+                            {
+                                <form asp-action="ChangeStatus"
+                                      asp-route-id="@order.Id"
+                                      method="post"
+                                      class="d-inline">
+
+                                    <input type="hidden"
+                                           name="newStatus"
+                                           value="Completed" />
+
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-success">
+                                        Complete
+                                    </button>
+                                </form>
+                            }
+
+                            @if (order.Status == OrderStatus.New ||
+                                 order.Status == OrderStatus.InProgress)
+                            {
+                                <a asp-action="Cancel"
+                                   asp-route-id="@order.Id"
+                                   class="btn btn-sm btn-outline-danger">
+                                    Cancel
+                                </a>
+                            }
+                        </td>
                     </tr>
                 }
             </tbody>
-
         </table>
     </div>
 

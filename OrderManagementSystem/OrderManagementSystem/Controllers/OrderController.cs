@@ -22,18 +22,19 @@ namespace OrderManagementSystem.Controllers
             _context = context;
             _logger = logger;
         }
-
         public async Task<IActionResult> Index()
         {
             var orders = await _context.Orders
                 .AsNoTracking()
                 .Include(o => o.Customer)
                 .Include(o => o.OrderItems)
+                    .ThenInclude(oi => oi.Product)
                 .OrderByDescending(o => o.CreatedAt)
                 .ToListAsync();
 
             return View(orders);
         }
+
         private async Task LoadOptionsAsync(
             CreateOrderViewModel model)
         {
@@ -218,5 +219,132 @@ namespace OrderManagementSystem.Controllers
                 return View(model);
             }
         }
+
+        [HttpGet]
+        public async Task<IActionResult> Cancel(int id)
+        {
+            var order = await _context.Orders
+                .AsNoTracking()
+                .Include(o => o.Customer)
+                .Include(o => o.OrderItems)
+                .FirstOrDefaultAsync(o => o.Id == id);
+
+            if (order == null)
+            {
+                return NotFound();
+            }
+
+            if (order.Status != OrderStatus.New &&
+                order.Status != OrderStatus.InProgress)
+            {
+                TempData["ErrorMessage"] =
+                    "This order can no longer be canceled.";
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            return View(order);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ChangeStatus(
+            int id, OrderStatus newStatus)
+        {
+            var order = await _context.Orders
+                .AsNoTracking()
+                .FirstOrDefaultAsync(o => o.Id == id);
+
+            if (order == null)
+            {
+                return NotFound();
+            }
+
+            bool allowed = (order.Status, newStatus) switch
+            {
+                (OrderStatus.New, OrderStatus.InProgress) => true,
+                (OrderStatus.New, OrderStatus.Canceled) => true,
+                (OrderStatus.InProgress, OrderStatus.Completed) => true,
+                (OrderStatus.InProgress, OrderStatus.Canceled) => true,
+                _ => false
+            };
+
+            if (!allowed)
+            {
+                TempData["ErrorMessage"] =
+                    "This status change is not allowed.";
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                int updatedRows = await _context.Orders
+                    .Where(o => o.Id == id &&
+                                o.Status == order.Status)
+                    .ExecuteUpdateAsync(setters =>
+                        setters.SetProperty(o => o.Status, newStatus));
+
+                if (updatedRows != 1)
+                {
+                    await transaction.RollbackAsync();
+
+                    TempData["ErrorMessage"] =
+                        "Order status changed. Please refresh and try again.";
+
+                    return RedirectToAction(nameof(Index));
+                }
+
+                if (newStatus == OrderStatus.Canceled)
+                {
+                    var items = await _context.OrderItems
+                        .AsNoTracking()
+                        .Where(i => i.OrderId == id)
+                        .OrderBy(i => i.ProductId)
+                        .ToListAsync();
+
+                    foreach (var item in items)
+                    {
+                        int restoredRows = await _context.Products
+                            .Where(p => p.Id == item.ProductId &&
+                                p.StockQuantity <= int.MaxValue - item.Quantity)
+                            .ExecuteUpdateAsync(setters =>
+                                setters.SetProperty(
+                                    p => p.StockQuantity,
+                                    p => p.StockQuantity + item.Quantity));
+
+                        if (restoredRows != 1)
+                        {
+                            throw new InvalidOperationException(
+                                "Could not restore product stock.");
+                        }
+                    }
+                }
+
+                await transaction.CommitAsync();
+
+                TempData["SuccessMessage"] =
+                    newStatus == OrderStatus.Canceled
+                        ? "Order canceled and stock restored."
+                        : $"Order status updated to {newStatus}.";
+            }
+            catch (Exception ex) when (
+                ex is not OperationCanceledException)
+            {
+                _logger.LogError(
+                    ex,
+                    "Failed to update order {OrderId}.",
+                    id);
+
+                TempData["ErrorMessage"] =
+                    "Unable to update order. Please try again.";
+            }
+
+            return RedirectToAction(nameof(Index));
+        }
+
     }
 }
