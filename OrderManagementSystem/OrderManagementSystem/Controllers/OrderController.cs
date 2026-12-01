@@ -9,7 +9,7 @@ using OrderManagementSystem.ViewModels;
 
 namespace OrderManagementSystem.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "Admin")]
     public class OrdersController : Controller
     {
         private readonly ApplicationDbContext _context;

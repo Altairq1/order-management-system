@@ -11,7 +11,7 @@
         Manage customers, products, and orders in one place.
     </p>
 
-    @if (User.Identity?.IsAuthenticated == true)
+    @if (User.IsInRole("Admin"))
     {
         <div class="row g-4">
 
