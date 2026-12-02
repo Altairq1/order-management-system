@@ -2,5 +2,6 @@
   <Folder Name="/Solution Items/">
     <File Path=".gitignore" />
   </Folder>
+  <Project Path="OrderManagementSystem.Tests/OrderManagementSystem.Tests.csproj" Id="3e2062d6-8b93-41fa-b273-f614e52e3761" />
   <Project Path="OrderManagementSystem/OrderManagementSystem.csproj" />
 </Solution>
